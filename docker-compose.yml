@@ -1,0 +1,73 @@
+# Local stack: `docker compose up --build` → http://localhost:3000/docs, DB UI → http://localhost:8081
+# Order: db (healthy) → migrate (one-shot) → seed (one-shot) → api (healthy)
+name: facility-search
+
+x-database-url: &database-url postgres://facility:facility@db:5432/facility
+
+# migrate and api run the same runtime image: the artifact that serves traffic also migrates.
+x-runtime-image: &runtime-image
+  image: facility-search-api:local
+  build:
+    context: .
+    target: runtime
+    args:
+      APP_VERSION: local
+
+services:
+  db:
+    # Keep in sync with test/support/postgres-image.ts
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: facility
+      POSTGRES_PASSWORD: facility
+      POSTGRES_DB: facility
+    # Host port defaults to 5433 so it doesn't collide with a Postgres already on 5432; override with DB_PORT.
+    ports: ['127.0.0.1:${DB_PORT:-5433}:5432']
+    volumes: ['pgdata:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U facility -d facility']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Dev-only database UI → http://localhost:8081 (System: PostgreSQL, Server: db, user/password/db: facility).
+  adminer:
+    image: adminer:latest
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: pepa-linha-dark
+    # Loopback only; host port defaults to 8081 (8080 is commonly taken), override with ADMINER_PORT.
+    ports: ['127.0.0.1:${ADMINER_PORT:-8081}:8080']
+    depends_on:
+      db: { condition: service_healthy }
+
+  migrate:
+    <<: *runtime-image
+    command: ['node', 'dist/infrastructure/database/migrate.js']
+    environment:
+      DATABASE_URL: *database-url
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Dev-only: loads the 100 sample facilities. Uses the build stage (has tsx + sources).
+  seed:
+    build: { context: ., target: build }
+    command: ['node_modules/.bin/tsx', 'scripts/seed.ts']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    <<: *runtime-image
+    environment:
+      DATABASE_URL: *database-url
+      LOG_LEVEL: info
+      CORS_ORIGINS: http://localhost:5173
+    ports: ['3000:3000']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
