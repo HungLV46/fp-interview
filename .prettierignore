@@ -3,7 +3,7 @@ dist
 coverage
 fp-web-challenge
 # Author-maintained notes: keep their original formatting
-README.md
+docs/submission-checklist.md
 docs/acceptance-checklist.md
 # Vendored verbatim from the challenge (integrity-tested)
 src/modules/auth/infrastructure/vendor/mock-auth.ts
