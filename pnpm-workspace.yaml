@@ -1,0 +1,9 @@
+# Supply-chain hygiene: dependency install scripts are denied unless listed here.
+# Only packages that must fetch/compile native binaries are allowed.
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  # Optional native accelerators pulled in by testcontainers (ssh2); pure-JS fallbacks work.
+  cpu-features: false
+  ssh2: false
+  protobufjs: false

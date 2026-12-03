@@ -17,7 +17,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] A fresh clone runs with at most 3 documented commands (`install`, `start`, `test`). `docker compose up` works as an alternative.
 - [ ] Every core requirement works and has tests.
 - [ ] Each stretch goal is in one of three states: **done properly**, **designed but not built** (an ADR or note exists), or **deliberately skipped** (the reason is written down).
-- [ ] The `docs/` folder explains *why*, not only *what*: architecture, ADRs, trade-offs and a production roadmap.
+- [ ] The `docs/` folder explains _why_, not only _what_: architecture, ADRs, trade-offs and a production roadmap.
 - [ ] CI is green: lint, typecheck, tests and build.
 - [ ] Nothing in the repo would embarrass you in a code review: no dead code, no stray `console.log`, no commented-out blocks, no `any` without a reason.
 
@@ -26,6 +26,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 ## 1. Requirements analysis
 
 ### 1.1 Functional (from the brief)
+
 - [ ] **FR-1 Search by name.** Partial, real-time matching: `City` → "City Fitness Central".
 - [ ] **FR-2 Search result shape.** Each result has at least `name` and `address`, plus `id` so the client can open the details.
 - [ ] **FR-3 Facility details by ID.** Returns `name`, `address`, `facilities` (the amenities list) and `location { latitude, longitude }`.
@@ -33,7 +34,8 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] **FR-5 TypeScript.** The whole codebase is TypeScript.
 
 ### 1.2 Non-functional
-- [ ] **NFR-1 Performance.** Search stays fast at **100,000+ facilities**. Measure first, then set the target with its conditions: *p95 ≤ X ms and ≥ Y requests/s at concurrency C, N = 100k, warm process, auth cache hit.*
+
+- [ ] **NFR-1 Performance.** Search stays fast at **100,000+ facilities**. Measure first, then set the target with its conditions: _p95 ≤ X ms and ≥ Y requests/s at concurrency C, N = 100k, warm process, auth cache hit._
   - **p95:** averages hide the slow keystrokes users notice.
   - **Budget:** ~100 ms feels instant, minus ~20–50 ms network, leaves **≤ ~50 ms for the server**.
   - **Throughput:** Node runs on one thread, so a 5 ms scan caps at ~200 requests/s per core even if it passes the latency target.
@@ -44,6 +46,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] **NFR-5 Maintainability.** Layered design, so the storage or search engine can be swapped without touching HTTP code.
 
 ### 1.3 Ambiguities resolved (write each down as an assumption)
+
 - [ ] What does "real-time" mean? Typeahead as you type, so the API supports low latency, small pages and debounce-friendly behaviour. It does **not** mean push or WebSocket.
 - [ ] Match semantics: prefix, substring or word-prefix? Fuzzy or typo-tolerant? Case- and accent-insensitive?
 - [ ] Ranking: how results are ordered (exact > prefix > word-prefix > substring, then alphabetical) and why.
@@ -53,6 +56,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] Data freshness: is the data static at startup, or does it need reload or ingestion? Name it as a future concern.
 
 ### 1.4 Data observations (show you looked)
+
 - [ ] 100 records, all with the same shape: `id, name, address, location, facilities`.
 - [ ] 31 distinct amenities. Some overlap as substrings (`Pool` vs `Olympic Pool`), so amenity filtering must use **exact** values.
 - [ ] `address` is a single free-text string (street, suburb, state, postcode). Decide whether to parse it into structured fields.
@@ -66,6 +70,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 ## 2. API design (the contract)
 
 ### 2.1 Resources and endpoints
+
 - [ ] `GET /v1/facilities?q=&amenities=&limit=&cursor=`: search or list
 - [ ] `GET /v1/facilities/:id`: details
 - [ ] `POST /v1/auth/login`: wraps the mock `login`, so a reviewer can get a token
@@ -74,6 +79,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] Optional: `GET /v1/amenities` returns the allowed amenity values. This helps clients build filters and enables validation.
 
 ### 2.2 Conventions
+
 - [ ] Versioning strategy (URL `/v1` vs header) is chosen and justified.
 - [ ] Consistent naming (camelCase JSON), plural resources and nouns, not verbs.
 - [ ] A **list response envelope**: `{ data: [...], page: { limit, nextCursor, total? } }`.
@@ -84,11 +90,13 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] Unknown query parameters are either ignored or rejected. The choice is documented.
 
 ### 2.3 Pagination trade-off (document it)
+
 - [ ] Compared offset/limit (simple, allows jumping to any page, unstable under writes, slow at deep offsets in a DB) with cursor/keyset (stable and scalable, no jumping to arbitrary pages).
 - [ ] Decision and reason recorded. The cursor is opaque (base64) and tied to the query and sort order.
 - [ ] Whether to return `total` is decided: it is expensive in real DBs. Options are an approximate count, no count, or a `hasMore` flag.
 
 ### 2.4 Contract-first
+
 - [ ] The OpenAPI 3.1 spec is the source of truth. It is either generated from the validation schemas (zod-to-openapi or TypeBox) or written by hand and validated against responses in tests.
 - [ ] The spec includes examples, error responses and the bearer security scheme.
 
@@ -99,17 +107,20 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 ## 3. Architecture and design
 
 ### 3.1 High-level architecture
+
 - [ ] A diagram (Mermaid in markdown) of the current solution: client → API (middleware chain) → service → repository → in-memory index ← loaded from JSON.
 - [ ] A diagram of the **target production architecture**: LB/API gateway → stateless API replicas → search engine (OpenSearch or Postgres + `pg_trgm`/PostGIS) → primary DB; Redis for cache and rate limiting; IdP for auth; an observability stack.
-- [ ] A short explanation of how the code evolves from the current design to the target *without rewrites*. The ports-and-adapters seams make this possible.
+- [ ] A short explanation of how the code evolves from the current design to the target _without rewrites_. The ports-and-adapters seams make this possible.
 
 ### 3.2 Layering and module boundaries
+
 - [ ] **HTTP layer** (routes, controllers): parse and validate the request, call a service, map the result to a DTO. No business logic here.
 - [ ] **Service layer:** use cases (`searchFacilities`, `getFacility`). It knows nothing about the framework.
 - [ ] **Domain model** is kept separate from the **DTOs**, so the API never leaks the storage shape.
 - [ ] The folder structure follows these layers, or a feature-sliced `modules/facilities` layout. The choice is justified.
 
 ### 3.2a Ports and adapters (lightweight: only where swapping is realistic)
+
 **Why:** fast, predictable tests (no mock auth delay), a scaling path that means adding an adapter instead of rewriting, and a place to add expiry checks and caching around the mock.
 
 - [ ] **Exactly two ports**, where swapping is realistic:
@@ -120,6 +131,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 - [ ] **Deliberately not done:** no DI container, no use-case classes, no ports for logger/config/clock. Over-engineering is penalised too.
 
 **Sketch:**
+
 ```
 src/
   domain/        facility.ts, ports.ts            # types + FacilitySearch, TokenVerifier
@@ -131,16 +143,17 @@ src/
 ```
 
 ### 3.3 Search design (the core technical question)
+
 - [ ] Options compared in an ADR:
-  | Option | Pros | Cons |
-  |---|---|---|
-  | Linear scan with `includes()` | Trivial, correct | O(N·L) per request; doesn't meet 100k+ at scale |
-  | Sorted array + binary search (prefix) | O(log N), low memory | Prefix only; no word-prefix or substring matching |
-  | Trie / word-prefix inverted index | Fast typeahead, word-prefix | Uses more memory; substring needs more work |
-  | N-gram (trigram) inverted index | Substring and fuzzy-ish matching | More memory, needs candidate verification and ranking |
-  | Library (FlexSearch, MiniSearch, Fuse.js) | Fast to build, feature-rich | Black box, harder to explain, adds a dependency |
-  | Postgres `pg_trgm` / `ILIKE` + GIN | Real DB, durable | Needs infrastructure |
-  | OpenSearch / Elasticsearch / Typesense / Meilisearch | Built for search, scales | Operational cost; too much for this data size |
+  | Option                                               | Pros                             | Cons                                                  |
+  | ---------------------------------------------------- | -------------------------------- | ----------------------------------------------------- |
+  | Linear scan with `includes()`                        | Trivial, correct                 | O(N·L) per request; doesn't meet 100k+ at scale       |
+  | Sorted array + binary search (prefix)                | O(log N), low memory             | Prefix only; no word-prefix or substring matching     |
+  | Trie / word-prefix inverted index                    | Fast typeahead, word-prefix      | Uses more memory; substring needs more work           |
+  | N-gram (trigram) inverted index                      | Substring and fuzzy-ish matching | More memory, needs candidate verification and ranking |
+  | Library (FlexSearch, MiniSearch, Fuse.js)            | Fast to build, feature-rich      | Black box, harder to explain, adds a dependency       |
+  | Postgres `pg_trgm` / `ILIKE` + GIN                   | Real DB, durable                 | Needs infrastructure                                  |
+  | OpenSearch / Elasticsearch / Typesense / Meilisearch | Built for search, scales         | Operational cost; too much for this data size         |
 - [ ] **Decision for the exercise:** an in-memory index built at startup, e.g. a normalized word-prefix index plus an n-gram fallback, or a well-justified library. It sits behind the search port.
 - [ ] **Decision for production:** a dedicated search engine or `pg_trgm`, and why.
 - [ ] Normalization: lowercase, trim, Unicode NFKD with accents removed, punctuation handled (`&`, `'`, `-`). The same normalizer is used at index time and query time.
@@ -151,7 +164,9 @@ src/
 - [ ] Optional: geo search (`near=lat,lng&radius=`), designed but not necessarily built. Options: geohash or KD-tree in memory, PostGIS in production.
 
 ### 3.4 Architecture Decision Records (ADRs)
+
 Write a short ADR for each decision: Context → Options → Decision → Consequences.
+
 - [ ] ADR-001 Runtime and framework (Express vs Fastify vs NestJS vs Hono): performance, ecosystem, built-in schema validation, familiarity.
 - [ ] ADR-002 Validation library (zod vs TypeBox vs class-validator) and how it connects to OpenAPI.
 - [ ] ADR-003 Search and index strategy (see 3.3).
@@ -170,6 +185,7 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 ## 4. Security
 
 ### 4.1 Authentication
+
 - [ ] Bearer token middleware is applied to every `/v1/facilities*` route, and to the router (not to each handler) so no route can be missed.
 - [ ] Missing header, wrong scheme, malformed token and verify failure each return `401` with a `WWW-Authenticate: Bearer` header.
 - [ ] **Expiry is enforced** even though the mock doesn't check it. The gap is documented.
@@ -178,9 +194,11 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] The authenticated user is attached to the request context with a typed `req.user`.
 
 ### 4.2 Authorization (design-level)
+
 - [ ] Whether membership tier affects access is discussed. Any future RBAC/ABAC check has an obvious place to live: the service layer, not the controller.
 
 ### 4.3 Hardening
+
 - [ ] Input validation on every parameter: type, length, enum (amenities) and ID format.
 - [ ] Regex DoS avoided: never build a `RegExp` from user input without escaping it.
 - [ ] Security headers (helmet or the Fastify equivalent). CORS uses an explicit allowlist from config.
@@ -203,7 +221,7 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] Small, pure functions for normalization, ranking and pagination. These are easy to unit test.
 - [ ] Errors: domain errors (`NotFoundError`, `ValidationError`) are mapped to HTTP in one place. Handlers don't `try/catch` everywhere.
 - [ ] Async errors are always caught. `unhandledRejection` and `uncaughtException` are logged, then the process exits.
-- [ ] Consistent naming and file layout. Comments explain *why*, not *what*.
+- [ ] Consistent naming and file layout. Comments explain _why_, not _what_.
 - [ ] ESLint (typescript-eslint, with type-aware rules) and Prettier. Pre-commit hooks (husky + lint-staged) are optional.
 - [ ] `package.json` scripts: `dev`, `build`, `start`, `test`, `test:watch`, `test:coverage`, `lint`, `typecheck`, `bench`, `seed:generate`.
 - [ ] Node version is pinned (`.nvmrc` / `engines`). The package manager is pinned (`packageManager` field).
@@ -214,10 +232,12 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 ## 6. Production readiness
 
 ### 6.1 Configuration
+
 - [ ] 12-factor config from environment variables, validated at boot with zod. The process fails fast on bad config.
 - [ ] Configurable values: `PORT`, `LOG_LEVEL`, `DATA_SOURCE`/`DATA_PATH`, `CORS_ORIGINS`, `RATE_LIMIT_*`, `CACHE_TTL_*`, `SEARCH_MAX_LIMIT`.
 
 ### 6.2 Observability
+
 - [ ] Structured JSON logs (pino) with a request ID (honor an incoming `X-Request-Id` or generate one) and a user ID where known.
 - [ ] Access logs record method, route template (not the raw URL), status and latency.
 - [ ] Metrics (Prometheus `/metrics` or OpenTelemetry): request rate, errors, p50/p95/p99 latency per route, index size, cache hit ratio.
@@ -225,6 +245,7 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] Proposed SLOs and alerts (e.g. 99.9% availability, search p95 under 100 ms end-to-end).
 
 ### 6.3 Health and lifecycle
+
 - [ ] `/health/live` reports that the process is up. `/health/ready` reports that the data is loaded and the index is built (it would also check the DB and search engine in production).
 - [ ] **Health paths are not versioned.** Probes and load balancers have the path in their config, and health describes the process, not the API version. No auth, no rate limit, not public in production.
 - [ ] The version goes in the body: `{ status, version, commit, uptime }`. A failed readiness check returns `503`.
@@ -233,17 +254,20 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] Startup data validation: invalid records fail the boot, or are logged and skipped. The choice is documented.
 
 ### 6.4 Rate limiting
+
 - [ ] Rate limited per user (token subject), falling back to IP. Returns `429` with `Retry-After` and `RateLimit-*` headers.
 - [ ] In-memory store for the exercise. Redis-backed store for multiple replicas; this is a documented trade-off.
 - [ ] Search gets a different limit than details, because typeahead traffic is bursty.
 
 ### 6.5 Caching
+
 - [ ] **Token verification cache.** This gives the biggest latency win here.
 - [ ] **Response caching:** `Cache-Control: private, max-age=…` because the data is authenticated, plus `ETag` / `If-None-Match` on details, returning `304`.
 - [ ] Optional: LRU cache for popular normalized queries. Its cost-benefit versus an index that is already fast is discussed honestly.
 - [ ] Invalidation is explained: data version or hash at load time, short TTLs, and Redis or CDN in production.
 
 ### 6.6 Performance and scalability
+
 - [ ] **Benchmark at 10k, 100k and 1M.** 100k is pass/fail, 1M shows headroom and where in-process breaks, and the three together show how latency grows.
 - [ ] At each size, record build time, memory, search latency without HTTP, and HTTP p95 and requests/s (autocannon or k6).
 - [ ] Use realistic synthetic data (common words like "Fitness" and "Gym"), not copies of the 100 sample records.
@@ -253,11 +277,13 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] Event-loop safety: index building is not done per request. For very large datasets, consider a worker thread or a prebuilt index.
 
 ### 6.7 Data lifecycle (design-level)
+
 - [ ] How facilities get into the system in production: an admin API, CDC or ETL, then reindexing.
 - [ ] Zero-downtime reindex: build the new index, then swap it atomically (blue/green index or alias swap in OpenSearch).
 - [ ] Postgres schema sketch: `facilities`, `amenities`, `facility_amenities`, with GIN trigram and PostGIS indexes.
 
 ### 6.8 Delivery
+
 - [ ] Multi-stage `Dockerfile`: small runtime image, non-root user, `HEALTHCHECK`, and `NODE_ENV=production`.
 - [ ] `docker-compose.yml` for local runs. Optional Postgres or Redis profiles if they are designed.
 - [ ] CI pipeline (GitHub Actions): install with cache → lint → typecheck → test with coverage → build → Docker build. Security audit optional.
@@ -286,15 +312,15 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 
 ## 8. Stretch goals, each a done / designed / skipped decision
 
-| Goal | Minimum to count as "done" | If not built, document |
-|---|---|---|
-| Amenity filter | Exact, case-insensitive, AND semantics, inverted index, tests | Semantics and index design |
-| Pagination | Default and max limit, cursor or offset with justification, tests | Chosen scheme and reason |
-| Health check | Separate live and ready endpoints, no auth | — (cheap, do it) |
-| OpenAPI | Spec matches the code, served at `/docs` | — (high value, do it) |
-| Rate limiting | 429 + headers, per-user key, configurable | Redis plan for multiple replicas |
-| Caching | Token-verify cache, ETag on details | Query cache cost-benefit, invalidation |
-| Extra: geo search | `near` + `radius` with a distance sort | In-memory vs PostGIS design |
+| Goal              | Minimum to count as "done"                                        | If not built, document                 |
+| ----------------- | ----------------------------------------------------------------- | -------------------------------------- |
+| Amenity filter    | Exact, case-insensitive, AND semantics, inverted index, tests     | Semantics and index design             |
+| Pagination        | Default and max limit, cursor or offset with justification, tests | Chosen scheme and reason               |
+| Health check      | Separate live and ready endpoints, no auth                        | — (cheap, do it)                       |
+| OpenAPI           | Spec matches the code, served at `/docs`                          | — (high value, do it)                  |
+| Rate limiting     | 429 + headers, per-user key, configurable                         | Redis plan for multiple replicas       |
+| Caching           | Token-verify cache, ETag on details                               | Query cache cost-benefit, invalidation |
+| Extra: geo search | `near` + `radius` with a distance sort                            | In-memory vs PostGIS design            |
 
 ---
 
