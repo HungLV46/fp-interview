@@ -2,15 +2,11 @@ import { Module } from '@nestjs/common';
 import { Database } from '../../infrastructure/database/database';
 import { FacilitiesService } from './application/facilities.service';
 import { FacilitySearch } from './domain/facility-search';
-import {
-  AmenitiesController,
-  FacilitiesController,
-  SearchQueryPipe,
-} from './http/facilities.controller';
+import { FacilitiesController, SearchQueryPipe } from './http/facilities.controller';
 import { PostgresFacilitySearch } from './infrastructure/postgres-facility-search';
 
 @Module({
-  controllers: [FacilitiesController, AmenitiesController],
+  controllers: [FacilitiesController],
   providers: [
     FacilitiesService,
     SearchQueryPipe,

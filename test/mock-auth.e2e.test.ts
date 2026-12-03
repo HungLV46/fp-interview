@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabase } from '../src/infrastructure/database/database';
+import { login } from '../src/modules/auth/infrastructure/vendor/mock-auth';
+import { importFacilities } from '../src/modules/facilities/infrastructure/facility-import';
+import { FACILITIES } from './support/fixtures';
 import { createTestApp, type TestApp } from './support/test-app';
 import { createTestDatabase, type TestDatabase } from './support/test-database';
 
@@ -12,6 +16,9 @@ describe('real mock auth, end to end', () => {
 
   beforeAll(async () => {
     database = await createTestDatabase();
+    const db = createDatabase({ url: database.url, poolMax: 1, statementTimeoutMs: 5_000 });
+    await importFacilities(db, FACILITIES);
+    await db.destroy();
     testApp = await createTestApp({ databaseUrl: database.url, tokenVerifier: 'real' });
   });
   afterAll(async () => {
@@ -19,33 +26,21 @@ describe('real mock auth, end to end', () => {
     await database.drop();
   });
 
-  it('a token from POST /v1/auth/login is accepted by protected routes, then served from cache', async () => {
-    const login = await testApp.app.inject({
-      method: 'POST',
-      url: '/v1/auth/login',
-      payload: { email: 'jane@example.com', password: 'secret' },
-    });
-    expect(login.statusCode).toBe(200);
-    const { accessToken, tokenType } = login.json<{ accessToken: string; tokenType: string }>();
-    expect(tokenType).toBe('Bearer');
+  it("a token from the mock's login() is accepted by protected routes, then served from cache", async () => {
+    const { token } = await login('jane@example.com', 'secret');
+    const request = () =>
+      testApp.app.inject({
+        method: 'GET',
+        url: '/v1/facilities/facility-001',
+        headers: { authorization: `Bearer ${token}` },
+      });
 
-    const headers = { authorization: `Bearer ${accessToken}` };
-    const first = await testApp.app.inject({ method: 'GET', url: '/v1/amenities', headers });
+    const first = await request();
     const started = performance.now();
-    const second = await testApp.app.inject({ method: 'GET', url: '/v1/amenities', headers });
+    const second = await request();
 
     expect(first.statusCode).toBe(200);
     expect(second.statusCode).toBe(200);
     expect(performance.now() - started).toBeLessThan(100); // cache hit: no 100–500 ms mock delay
-  });
-
-  it("POST /v1/auth/login with the mock's failure password returns 401", async () => {
-    const response = await testApp.app.inject({
-      method: 'POST',
-      url: '/v1/auth/login',
-      payload: { email: 'jane@example.com', password: 'error' },
-    });
-
-    expect(response.statusCode).toBe(401);
   });
 });

@@ -1,4 +1,4 @@
-import type { ColumnType, Generated, GeneratedAlways } from 'kysely';
+import type { Generated, GeneratedAlways } from 'kysely';
 
 /**
  * Kysely table types. Column names are camelCase here and snake_case in Postgres
@@ -10,8 +10,6 @@ export interface FacilitiesTable {
   /** normalize_search_text(name): lowercased, unaccented, punctuation-folded. Indexed with GIN trigram. */
   nameSearch: GeneratedAlways<string>;
   address: string;
-  /** geography(Point, 4326). Written as EWKT ('SRID=4326;POINT(lng lat)'); read via ST_X/ST_Y. */
-  location: ColumnType<never, string, string>;
   createdAt: Generated<Date>;
   updatedAt: Generated<Date>;
 }

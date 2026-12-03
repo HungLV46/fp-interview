@@ -5,14 +5,12 @@ from the zod schemas the server validates with).
 
 ## Endpoints
 
-| Method | Path                                          | Auth   | Purpose                                             |
-| ------ | --------------------------------------------- | ------ | --------------------------------------------------- |
-| GET    | `/v1/facilities?q=&amenities=&limit=&cursor=` | Bearer | Search (typeahead) / browse                         |
-| GET    | `/v1/facilities/{id}`                         | Bearer | Details                                             |
-| GET    | `/v1/amenities`                               | Bearer | Valid amenity filter values                         |
-| POST   | `/v1/auth/login`                              | —      | Mock token (only if `AUTH_MOCK_LOGIN_ENABLED=true`) |
-| GET    | `/health/live`, `/health/ready`               | —      | Probes (unversioned, unthrottled)                   |
-| GET    | `/metrics`                                    | —      | Prometheus (internal only in production)            |
+| Method | Path                                          | Auth   | Purpose                                  |
+| ------ | --------------------------------------------- | ------ | ---------------------------------------- |
+| GET    | `/v1/facilities?q=&amenities=&limit=&cursor=` | Bearer | Search (typeahead) / browse              |
+| GET    | `/v1/facilities/{id}`                         | Bearer | Details                                  |
+| GET    | `/health/live`, `/health/ready`               | —      | Probes (unversioned, unthrottled)        |
+| GET    | `/metrics`                                    | —      | Prometheus (internal only in production) |
 
 ## Conventions
 
@@ -65,8 +63,7 @@ from the zod schemas the server validates with).
 ## Examples
 
 ```bash
-TOKEN=$(curl -s -X POST localhost:3000/v1/auth/login -H 'content-type: application/json' \
-  -d '{"email":"jane@example.com","password":"x"}' | jq -r .accessToken)
+TOKEN=$(pnpm --silent auth:token)   # a token from the challenge's mock
 
 curl -s "localhost:3000/v1/facilities?q=city&amenities=Pool,Sauna&limit=5" -H "authorization: Bearer $TOKEN"
 curl -s  localhost:3000/v1/facilities/facility-001                         -H "authorization: Bearer $TOKEN"

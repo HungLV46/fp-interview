@@ -4,7 +4,7 @@ Based on the brief, plus SWEBOK v4 (Requirements, Design, Construction and Testi
 1. The brief itself
    [ ] Search by name works with partial text
    [ ] Search returns name and address, plus the ID
-   [ ] Get-by-ID returns name, address, amenities and coordinates
+   [ ] Get-by-ID returns name, address and amenities
    [ ] Both endpoints reject calls without a valid token
    [ ] Everything is written in TypeScript
 2. Performance

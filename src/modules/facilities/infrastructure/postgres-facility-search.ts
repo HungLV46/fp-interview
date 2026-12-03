@@ -38,8 +38,6 @@ export class PostgresFacilitySearch extends FacilitySearch {
         'f.name',
         'f.address',
         'f.updatedAt',
-        sql<number>`ST_Y(f.location::geometry)`.as('latitude'),
-        sql<number>`ST_X(f.location::geometry)`.as('longitude'),
         eb
           .selectFrom('facilityAmenities as fa')
           .innerJoin('amenities as a', 'a.id', 'fa.amenityId')
@@ -56,7 +54,6 @@ export class PostgresFacilitySearch extends FacilitySearch {
       name: row.name,
       address: row.address,
       amenities: row.amenities ?? [],
-      location: { latitude: row.latitude, longitude: row.longitude },
       updatedAt: row.updatedAt,
     };
   }

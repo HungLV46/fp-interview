@@ -4,7 +4,6 @@ import { SearchRateLimit } from '../../../common/rate-limit/rate-limit';
 import { APP_CONFIG, type AppConfig } from '../../../config/app-config';
 import { FacilitiesService } from '../application/facilities.service';
 import {
-  type AmenityListDto,
   createSearchQuerySchema,
   type FacilityDetailsDto,
   facilityIdParamsSchema,
@@ -48,17 +47,5 @@ export class FacilitiesController {
     @Param(new ZodValidationPipe(facilityIdParamsSchema)) params: { id: string },
   ): Promise<FacilityDetailsDto> {
     return toDetailsDto(await this.facilities.getById(params.id));
-  }
-}
-
-@Controller({ path: 'amenities', version: '1' })
-export class AmenitiesController {
-  constructor(private readonly facilities: FacilitiesService) {}
-
-  /** Lets clients build filter UIs from the allowed values instead of hard-coding them. */
-  @Get()
-  @Header('Cache-Control', 'private, max-age=3600')
-  async list(): Promise<AmenityListDto> {
-    return { data: [...(await this.facilities.listAmenities())] };
   }
 }

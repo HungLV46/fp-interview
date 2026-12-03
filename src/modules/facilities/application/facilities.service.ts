@@ -22,10 +22,6 @@ export class FacilitiesService {
     return facility;
   }
 
-  async listAmenities(): Promise<readonly string[]> {
-    return this.facilities.listAmenities();
-  }
-
   /**
    * Case-insensitive match to canonical names. Unknown amenities are a 400, not an empty result:
    * a typo ("Saunna") silently returning nothing is worse UX than a clear error.

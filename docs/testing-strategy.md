@@ -11,7 +11,7 @@
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | Unit            | config parsing, problem mapping, cursor (property-based), request id, bearer parsing, mock + caching verifiers (fake clock), service rules, vendored-file integrity | `src/**/*.spec.ts`           |
 | Integration     | every endpoint × {200, 400, 401, 404}, error shape, headers (security, request id, cache-control), readiness with DB down, importer idempotency, SQL normalizer     | `test/*.test.ts`             |
-| E2E (real mock) | login → token → protected route → cache hit                                                                                                                         | `test/mock-auth.e2e.test.ts` |
+| E2E (real mock) | mock `login()` → token → protected route → cache hit                                                                                                                | `test/mock-auth.e2e.test.ts` |
 | Contract        | `/openapi.json` served and lists routes. **Next:** validate every integration response against the document                                                         | `test/facilities.test.ts`    |
 | Performance     | latency/throughput per scenario, worst-case queries, linear-scan baseline                                                                                           | `bench/`                     |
 

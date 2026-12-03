@@ -29,7 +29,6 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 
 - [ ] **FR-1 Search by name.** Partial, real-time matching: `City` → "City Fitness Central".
 - [ ] **FR-2 Search result shape.** Each result has at least `name` and `address`, plus `id` so the client can open the details.
-- [ ] **FR-3 Facility details by ID.** Returns `name`, `address`, `facilities` (the amenities list) and `location { latitude, longitude }`.
 - [ ] **FR-4 Secure.** Both endpoints require a valid bearer token, checked with `assets/auth.ts`.
 - [ ] **FR-5 TypeScript.** The whole codebase is TypeScript.
 
@@ -57,7 +56,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 
 ### 1.4 Data observations (show you looked)
 
-- [ ] 100 records, all with the same shape: `id, name, address, location, facilities`.
+- [ ] 100 records, all with the same shape: `id, name, address, facilities` (plus fields the API ignores).
 - [ ] 31 distinct amenities. Some overlap as substrings (`Pool` vs `Olympic Pool`), so amenity filtering must use **exact** values.
 - [ ] `address` is a single free-text string (street, suburb, state, postcode). Decide whether to parse it into structured fields.
 - [ ] There is no `updatedAt` or version field. This affects caching and ETag strategy.
@@ -73,10 +72,8 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 
 - [ ] `GET /v1/facilities?q=&amenities=&limit=&cursor=`: search or list
 - [ ] `GET /v1/facilities/:id`: details
-- [ ] `POST /v1/auth/login`: wraps the mock `login`, so a reviewer can get a token
 - [ ] `GET /health/live` and `GET /health/ready` (or `/livez` and `/readyz`): **no auth, no rate limit, outside `/v1`** (see 6.3 for why)
 - [ ] `GET /docs` and `/openapi.json`: API documentation
-- [ ] Optional: `GET /v1/amenities` returns the allowed amenity values. This helps clients build filters and enables validation.
 
 ### 2.2 Conventions
 
@@ -109,7 +106,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 ### 3.1 High-level architecture
 
 - [ ] A diagram (Mermaid in markdown) of the current solution: client → API (middleware chain) → service → repository → in-memory index ← loaded from JSON.
-- [ ] A diagram of the **target production architecture**: LB/API gateway → stateless API replicas → search engine (OpenSearch or Postgres + `pg_trgm`/PostGIS) → primary DB; Redis for cache and rate limiting; IdP for auth; an observability stack.
+- [ ] A diagram of the **target production architecture**: LB/API gateway → stateless API replicas → search engine (OpenSearch or Postgres + `pg_trgm`) → primary DB; Redis for cache and rate limiting; an observability stack.
 - [ ] A short explanation of how the code evolves from the current design to the target _without rewrites_. The ports-and-adapters seams make this possible.
 
 ### 3.2 Layering and module boundaries
@@ -125,7 +122,7 @@ Each section ends with **Evidence**. This is what a reviewer should be able to o
 
 - [ ] **Exactly two ports**, where swapping is realistic:
   - `FacilitySearch` (`search`, `findById`): `InMemoryFacilitySearch` now; Postgres/OpenSearch designed only.
-  - `TokenVerifier` (`verify`): `MockTokenVerifier` (adds the `exp` check) + `CachingTokenVerifier` decorator; JWKS designed only.
+  - `TokenVerifier` (`verify`): `MockTokenVerifier` (adds the `exp` check) + `CachingTokenVerifier` decorator.
 - [ ] Port methods are `async` even in memory, so the contract survives a DB.
 - [ ] Services depend only on ports. `buildApp(deps)` wires everything, and tests inject fakes there.
 - [ ] **Deliberately not done:** no DI container, no use-case classes, no ports for logger/config/clock. Over-engineering is penalised too.
@@ -161,7 +158,6 @@ src/
 - [ ] Complexity analysis written down: build time, memory per 100k records, query time.
 - [ ] A **benchmark at several sizes** with synthetic records (a generator script), with the results recorded in docs. See 6.6 for the plan.
 - [ ] The amenity filter uses an inverted index (`amenity → Set<id>`). Multiple amenities use set intersection, starting from the smallest set.
-- [ ] Optional: geo search (`near=lat,lng&radius=`), designed but not necessarily built. Options: geohash or KD-tree in memory, PostGIS in production.
 
 ### 3.4 Architecture Decision Records (ADRs)
 
@@ -173,7 +169,7 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] ADR-004 Data storage: in-memory now, Postgres later. Includes the loading strategy.
 - [ ] ADR-005 Pagination style.
 - [ ] ADR-006 Error format.
-- [ ] ADR-007 Authentication approach: wrap the mock, then a real JWT/JWKS or OIDC provider.
+- [ ] ADR-007 Authentication approach: wrap the mock behind a `TokenVerifier` port.
 - [ ] ADR-008 Caching strategy.
 - [ ] ADR-009 Testing strategy and tools (Vitest/Jest, supertest, k6/autocannon).
 - [ ] ADR-010 Packaging and deployment (Docker, platform target).
@@ -189,7 +185,7 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 - [ ] Bearer token middleware is applied to every `/v1/facilities*` route, and to the router (not to each handler) so no route can be missed.
 - [ ] Missing header, wrong scheme, malformed token and verify failure each return `401` with a `WWW-Authenticate: Bearer` header.
 - [ ] **Expiry is enforced** even though the mock doesn't check it. The gap is documented.
-- [ ] The **signature-check gap** is documented. The production plan: verify JWTs with an IdP's JWKS (RS256/ES256), check `iss`, `aud`, `exp` and `nbf`, allow for clock skew, rotate keys.
+- [ ] The **signature-check gap** is documented.
 - [ ] The cost of the random 100–500 ms verify delay is handled: cache verification results by token hash until `exp`. Measure the difference.
 - [ ] The authenticated user is attached to the request context with a typed `req.user`.
 
@@ -280,7 +276,7 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 
 - [ ] How facilities get into the system in production: an admin API, CDC or ETL, then reindexing.
 - [ ] Zero-downtime reindex: build the new index, then swap it atomically (blue/green index or alias swap in OpenSearch).
-- [ ] Postgres schema sketch: `facilities`, `amenities`, `facility_amenities`, with GIN trigram and PostGIS indexes.
+- [ ] Postgres schema sketch: `facilities`, `amenities`, `facility_amenities`, with GIN trigram indexes.
 
 ### 6.8 Delivery
 
@@ -320,7 +316,6 @@ Write a short ADR for each decision: Context → Options → Decision → Conseq
 | OpenAPI           | Spec matches the code, served at `/docs`                          | — (high value, do it)                  |
 | Rate limiting     | 429 + headers, per-user key, configurable                         | Redis plan for multiple replicas       |
 | Caching           | Token-verify cache, ETag on details                               | Query cache cost-benefit, invalidation |
-| Extra: geo search | `near` + `radius` with a distance sort                            | In-memory vs PostGIS design            |
 
 ---
 

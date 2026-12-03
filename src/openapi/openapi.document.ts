@@ -2,9 +2,7 @@ import { createDocument } from 'zod-openapi';
 import type { z } from 'zod';
 import { PROBLEM_CONTENT_TYPE, problemDetailsSchema } from '../common/errors/problem-details';
 import type { AppConfig } from '../config/app-config';
-import { loginRequestSchema, loginResponseSchema } from '../modules/auth/http/auth.schemas';
 import {
-  amenityListSchema,
   createSearchQuerySchema,
   facilityDetailsSchema,
   facilityIdParamsSchema,
@@ -68,30 +66,6 @@ export function buildOpenApiDocument(config: AppConfig): OpenApiDocument {
             200: { description: 'The facility', content: json(facilityDetailsSchema) },
             404: problem('No facility with this id'),
             ...errors,
-          },
-        },
-      },
-      '/v1/amenities': {
-        get: {
-          operationId: 'listAmenities',
-          summary: 'List amenity values accepted by the amenities filter',
-          responses: {
-            200: { description: 'Amenity names', content: json(amenityListSchema) },
-            ...errors,
-          },
-        },
-      },
-      '/v1/auth/login': {
-        post: {
-          operationId: 'login',
-          summary: 'Obtain a mock bearer token (development only)',
-          security: [],
-          requestBody: { content: json(loginRequestSchema) },
-          responses: {
-            200: { description: 'Token issued', content: json(loginResponseSchema) },
-            400: errors[400],
-            401: problem('Invalid credentials'),
-            429: errors[429],
           },
         },
       },

@@ -3,7 +3,7 @@ import { TOKENS } from './support/fake-token-verifier';
 import { createTestApp, type TestApp } from './support/test-app';
 import { createTestDatabase, type TestDatabase } from './support/test-database';
 
-const PROTECTED_ROUTES = ['/v1/facilities?q=city', '/v1/facilities/facility-001', '/v1/amenities'];
+const PROTECTED_ROUTES = ['/v1/facilities?q=city', '/v1/facilities/facility-001'];
 
 describe('authentication', () => {
   let database: TestDatabase;
@@ -39,33 +39,13 @@ describe('authentication', () => {
     });
   });
 
-  it('POST /v1/auth/login rejects an invalid body with 400', async () => {
+  it('does not expose a login route', async () => {
     const response = await testApp.app.inject({
       method: 'POST',
       url: '/v1/auth/login',
-      payload: { email: 'not-an-email', password: 'x' },
+      payload: { email: 'jane@example.com', password: 'secret' },
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(
-      response.json<{ errors: { path: string }[] }>().errors.map((issue) => issue.path),
-    ).toEqual(['email']);
-  });
-
-  it('POST /v1/auth/login is not mounted when the mock login is disabled', async () => {
-    const { app } = await createTestApp({
-      databaseUrl: database.url,
-      env: { AUTH_MOCK_LOGIN_ENABLED: 'false' },
-    });
-    try {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/v1/auth/login',
-        payload: { email: 'jane@example.com', password: 'secret' },
-      });
-      expect(response.statusCode).toBe(404);
-    } finally {
-      await app.close();
-    }
+    expect(response.statusCode).toBe(404);
   });
 });

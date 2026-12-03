@@ -1,6 +1,6 @@
-# ADR-0004: PostgreSQL 18 + PostGIS, Kysely, explicit migrations
+# ADR-0004: PostgreSQL 18, Kysely, explicit migrations
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0012
 - **Date:** 2026-12-03
 
 ## Context
@@ -10,18 +10,17 @@ The brief ships 100 records as JSON but asks for a design that handles 100k+. Th
 
 ## Options
 
-| Option                           | Pros                                                                    | Cons                                                                                                       |
-| -------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| In-memory index loaded from JSON | Zero infra, sub-ms                                                      | Not durable; memory × replicas; reload consistency; the "later" migration is a rewrite of the hardest part |
-| **PostgreSQL**                   | Durable, indexed search (pg_trgm), geo (PostGIS), one system to operate | Needs a container locally and in tests                                                                     |
-| Data-access: Prisma              | Great DX                                                                | Search SQL (`LIKE` + trigram, custom ranking, keyset) would be raw SQL anyway; extra engine                |
-| Data-access: TypeORM             | Nest-native                                                             | Entity magic, weaker typing                                                                                |
-| **Data-access: Kysely**          | Type-safe SQL builder, no runtime magic, raw SQL where it matters       | We hand-write table types (kept honest by integration tests)                                               |
+| Option                           | Pros                                                              | Cons                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| In-memory index loaded from JSON | Zero infra, sub-ms                                                | Not durable; memory × replicas; reload consistency; the "later" migration is a rewrite of the hardest part |
+| **PostgreSQL**                   | Durable, indexed search (pg_trgm), one system to operate          | Needs a container locally and in tests                                                                     |
+| Data-access: Prisma              | Great DX                                                          | Search SQL (`LIKE` + trigram, custom ranking, keyset) would be raw SQL anyway; extra engine                |
+| Data-access: TypeORM             | Nest-native                                                       | Entity magic, weaker typing                                                                                |
+| **Data-access: Kysely**          | Type-safe SQL builder, no runtime magic, raw SQL where it matters | We hand-write table types (kept honest by integration tests)                                               |
 
 ## Decision
 
-PostgreSQL 18 with `pg_trgm`, `unaccent`, `postgis` (image `postgis/postgis:18-3.6-alpine`, same in Compose
-and Testcontainers). Kysely + `pg`, `CamelCasePlugin`. Schema: `facilities`, `amenities`, `facility_amenities`
+PostgreSQL 18 with `pg_trgm` and `unaccent` (image `postgres:18-alpine`, same in Compose and Testcontainers). Kysely + `pg`, `CamelCasePlugin`. Schema: `facilities`, `amenities`, `facility_amenities`
 (normalized; amenity names unique on a normalized key). Migrations are TypeScript, registered statically,
 compiled into the runtime image and run as a **one-shot job before rollout**, never on app boot.
 

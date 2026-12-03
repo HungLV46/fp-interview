@@ -30,7 +30,7 @@ function readUnverifiedClaims(token: string): z.infer<typeof mockClaimsSchema> |
  * Adapter over the challenge's `verifyToken`, closing its gaps:
  * - enforces `exp` (the mock doesn't), and does so *before* the 100–500 ms simulated round-trip;
  * - validates the returned user instead of trusting `any`.
- * Signature verification is impossible with the mock; see ADR-0007 for the JWKS replacement.
+ * Signature verification is impossible with the mock (ADR-0007).
  */
 export class MockTokenVerifier extends TokenVerifier {
   constructor(

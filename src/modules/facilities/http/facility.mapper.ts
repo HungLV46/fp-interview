@@ -20,6 +20,5 @@ export function toDetailsDto(facility: Facility): FacilityDetailsDto {
     name: facility.name,
     address: facility.address,
     amenities: [...facility.amenities],
-    location: { latitude: facility.location.latitude, longitude: facility.location.longitude },
   };
 }

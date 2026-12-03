@@ -10,7 +10,7 @@ Known gaps, all handled one layer up in `../mock-token-verifier.ts`:
 
 | Gap in the mock                                     | Mitigation                                                      |
 | --------------------------------------------------- | --------------------------------------------------------------- |
-| `verifyToken` never checks the signature            | Documented; production uses JWKS verification (ADR-0007)        |
+| `verifyToken` never checks the signature            | Documented, not fixable with the mock (ADR-0007)                |
 | `verifyToken` never checks `exp`                    | `MockTokenVerifier` enforces it _before_ the slow call          |
 | `exp` is in **milliseconds** (JWT `exp` is seconds) | Read as ms, documented                                          |
 | Random 100–500 ms delay per verify                  | `CachingTokenVerifier` (hash → user until `exp`, single-flight) |

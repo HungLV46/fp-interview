@@ -6,7 +6,7 @@
 | ------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | FR-1    | Search by partial name, case/accent-insensitive (`City` → "City Fitness Central") | `GET /v1/facilities?q=` (ADR-0003)                                 |
 | FR-2    | Results include `id`, `name`, `address`                                           | `FacilitySummary`                                                  |
-| FR-3    | Details by id: name, address, amenities, location                                 | `GET /v1/facilities/{id}`                                          |
+| FR-3    | Details by id: name, address, amenities                                           | `GET /v1/facilities/{id}`                                          |
 | FR-4    | Both endpoints require a valid bearer token                                       | Global `AuthGuard` (ADR-0007)                                      |
 | FR-5    | TypeScript throughout                                                             | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` |
 | Stretch | Amenity filter, pagination, health, OpenAPI, rate limiting, caching               | See [production-readiness.md](production-readiness.md)             |
@@ -19,7 +19,7 @@
 | NFR-2 Reliability     | Bad input never crashes; every error is a problem+json with a predictable status                                                                                                                  | Integration tests, fatal handlers |
 | NFR-3 Security        | No stack traces or internals in responses; bounded inputs; safe headers                                                                                                                           | Tests on 4xx/5xx mapping, helmet  |
 | NFR-4 Operability     | Liveness/readiness, JSON logs with request id, Prometheus metrics, env config validated at boot                                                                                                   | `/health/*`, `/metrics`           |
-| NFR-5 Maintainability | Swap storage/search or IdP without touching HTTP code                                                                                                                                             | Two ports (architecture.md)       |
+| NFR-5 Maintainability | Swap storage/search or token verifier without touching HTTP code                                                                                                                                  | Two ports (architecture.md)       |
 
 ## Ambiguities resolved (assumptions)
 
@@ -30,7 +30,7 @@
 | Ranking                 | exact > prefix > word-prefix > substring, then name, then id. Deterministic so pagination is stable.                                                                |
 | Empty / short `q`       | `q` omitted → browse all, paginated by name. `q` present → 1–100 chars after trim; whitespace-only is 400.                                                          |
 | Address search          | Name only, per the brief. Address/suburb search is a likely follow-up (same index technique).                                                                       |
-| Amenities semantics     | Exact canonical values, case-insensitive, **AND**. Unknown amenity → 400 (a typo should not look like "no results"). `GET /v1/amenities` lists valid values.        |
+| Amenities semantics     | Exact canonical values, case-insensitive, **AND**. Unknown amenity → 400 (a typo should not look like "no results").                                                |
 | `facilities` field name | Exposed as `amenities`: a facility having `facilities` is confusing.                                                                                                |
 | Authorization           | Any authenticated member sees all facilities. Membership-tier visibility would live in the service layer.                                                           |
 | Data freshness          | Loaded by an idempotent import; production ingestion (admin API / ETL / CDC) is a future concern.                                                                   |
@@ -38,7 +38,7 @@
 
 ## Data observations (assets/facilities.json)
 
-- 100 records, uniform shape `{ id, name, address, location{latitude, longitude}, facilities[] }`.
+- 100 records, uniform shape. Imported fields: `{ id, name, address, facilities[] }`; other fields are ignored.
 - 31 distinct amenities; some are substrings of others (`Pool` / `Olympic Pool`), hence **exact** matching.
 - `address` is one free-text string; not parsed into fields (no requirement needs it; parsing AU addresses
   reliably is its own project).

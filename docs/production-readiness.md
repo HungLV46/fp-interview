@@ -26,7 +26,6 @@
 
 **Next**
 
-- JWKS verifier against a real IdP; disable mock login.
 - Redis throttler storage; `/metrics` on an internal port.
 - OpenTelemetry tracing (HTTP + pg auto-instrumentation) → OTLP collector.
 - SLOs: 99.9% availability (30 d); search p95 < 100 ms end-to-end. Alerts on burn rate, 5xx ratio, p95,
@@ -35,7 +34,6 @@
 **Later**
 
 - Read replicas + PgBouncer; OpenSearch adapter if typo tolerance/synonyms are needed (CDC fed).
-- Geo search (`near`, `radius`) on the existing GiST index.
 - Admin/ingestion API with zero-downtime reindex (build new index or table, swap atomically).
 
 ## What breaks first under load, and how we'd see it

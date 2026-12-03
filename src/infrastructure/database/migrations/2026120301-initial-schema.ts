@@ -7,7 +7,6 @@ import { type Kysely, sql } from 'kysely';
 export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`.execute(db);
   await sql`CREATE EXTENSION IF NOT EXISTS unaccent`.execute(db);
-  await sql`CREATE EXTENSION IF NOT EXISTS postgis`.execute(db);
 
   // One normalizer for index time AND query time, so they can never disagree.
   // unaccent() is only STABLE (it resolves its dictionary via search_path); pinning the dictionary
@@ -29,7 +28,6 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       name        text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 200),
       name_search text GENERATED ALWAYS AS (normalize_search_text(name)) STORED,
       address     text NOT NULL CHECK (char_length(address) BETWEEN 1 AND 500),
-      location    geography(Point, 4326) NOT NULL,
       created_at  timestamptz NOT NULL DEFAULT now(),
       updated_at  timestamptz NOT NULL DEFAULT now()
     )
@@ -41,10 +39,6 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   );
   // Prefix search (LIKE 'q%') and the keyset sort order (name_search, id).
   await sql`CREATE INDEX facilities_name_search_sort_idx ON facilities (name_search text_pattern_ops, id)`.execute(
-    db,
-  );
-  // Geo search (stretch goal): ST_DWithin / KNN ordering.
-  await sql`CREATE INDEX facilities_location_gist_idx ON facilities USING gist (location)`.execute(
     db,
   );
 
@@ -81,7 +75,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
     CREATE TRIGGER facilities_touch_updated_at BEFORE UPDATE ON facilities
       FOR EACH ROW
       -- Explicit columns: a whole-row OLD/NEW reference is not allowed on tables with generated columns.
-      WHEN ((OLD.name, OLD.address, OLD.location) IS DISTINCT FROM (NEW.name, NEW.address, NEW.location))
+      WHEN ((OLD.name, OLD.address) IS DISTINCT FROM (NEW.name, NEW.address))
       EXECUTE FUNCTION touch_updated_at()
   `.execute(db);
 }

@@ -8,7 +8,6 @@ describe('loadConfig', () => {
     const config = loadConfig(minimalEnv);
 
     expect(config.server.port).toBe(3000);
-    expect(config.auth.mockLoginEnabled).toBe(false);
     expect(config.search).toEqual({ defaultLimit: 20, maxLimit: 100 });
     expect(config.server.corsOrigins).toEqual([]);
   });

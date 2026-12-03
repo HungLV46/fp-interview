@@ -94,10 +94,6 @@ export const facilityDetailsSchema = z
     name: z.string(),
     address: z.string(),
     amenities: z.array(z.string()),
-    location: z.object({
-      latitude: z.number().min(-90).max(90),
-      longitude: z.number().min(-180).max(180),
-    }),
   })
   .meta({
     id: 'FacilityDetails',
@@ -107,16 +103,10 @@ export const facilityDetailsSchema = z
         name: 'City Fitness Central',
         address: '123 Market St, Sydney, NSW 2000',
         amenities: ['24/7 Access', 'Pool', 'Sauna', 'Yoga Classes'],
-        location: { latitude: -33.8703, longitude: 151.208 },
       },
     ],
   });
 
-export const amenityListSchema = z
-  .object({ data: z.array(z.string()) })
-  .meta({ id: 'AmenityList' });
-
 export type FacilitySummaryDto = z.infer<typeof facilitySummarySchema>;
 export type FacilityPageDto = z.infer<typeof facilityPageSchema>;
 export type FacilityDetailsDto = z.infer<typeof facilityDetailsSchema>;
-export type AmenityListDto = z.infer<typeof amenityListSchema>;

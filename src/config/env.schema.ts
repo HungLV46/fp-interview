@@ -37,7 +37,6 @@ export const envSchema = z
     BODY_LIMIT_BYTES: positiveInt.default(16_384),
     SHUTDOWN_TIMEOUT_MS: positiveInt.default(10_000),
 
-    AUTH_MOCK_LOGIN_ENABLED: booleanString.default(false),
     AUTH_CACHE_TTL_MS: positiveInt.default(300_000),
     AUTH_CACHE_MAX_ENTRIES: positiveInt.default(10_000),
 

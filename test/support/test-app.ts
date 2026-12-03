@@ -27,7 +27,6 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     DATABASE_URL: options.databaseUrl,
-    AUTH_MOCK_LOGIN_ENABLED: 'true',
     ...options.env,
   });
 

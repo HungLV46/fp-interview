@@ -17,7 +17,7 @@ flowchart LR
     TV --> CV[CachingTokenVerifier] --> MV[MockTokenVerifier] --> VM[vendored mock-auth.ts]
     X[ProblemDetailsFilter<br/>RFC 9457] -.catches everything.-> F
   end
-  PG --> DB[(PostgreSQL 18<br/>pg_trgm · unaccent · PostGIS)]
+  PG --> DB[(PostgreSQL 18<br/>pg_trgm · unaccent)]
   J[migrate job<br/>same image] --> DB
 ```
 
@@ -29,7 +29,6 @@ flowchart LR
   E --> LB[API gateway / LB]
   LB --> A1[API replica] & A2[API replica] & A3[API replica]
   A1 & A2 & A3 --> R[(Redis<br/>rate-limit counters)]
-  A1 & A2 & A3 -->|JWKS, cached| IDP[IdP / OIDC]
   A1 & A2 & A3 -->|reads| RR[(Postgres read replicas)]
   ADM[Admin API / ETL] --> PRIM[(Postgres primary)]
   PRIM --> RR
@@ -40,13 +39,11 @@ flowchart LR
 
 ## Evolving without rewrites
 
-| Change                    | What changes                                                                         | What does not                |
-| ------------------------- | ------------------------------------------------------------------------------------ | ---------------------------- |
-| Real IdP                  | Add `JwksTokenVerifier`; one factory line in `auth.module.ts`                        | Guard, controllers, services |
-| Multi-replica rate limits | Redis `ThrottlerStorage` in `rate-limit.module.ts`                                   | Guards, routes               |
-| Read scaling              | Point `DATABASE_URL` at a read replica / pooler (PgBouncer)                          | Everything                   |
-| Typo tolerance, synonyms  | `OpenSearchFacilitySearch` adapter + CDC; one factory line in `facilities.module.ts` | HTTP contract, service       |
-| Geo search                | Add `near`/`radius` to `SearchCriteria`; `ST_DWithin` on the existing GiST index     | Other endpoints              |
+| Change                    | What changes                                                                         | What does not          |
+| ------------------------- | ------------------------------------------------------------------------------------ | ---------------------- |
+| Multi-replica rate limits | Redis `ThrottlerStorage` in `rate-limit.module.ts`                                   | Guards, routes         |
+| Read scaling              | Point `DATABASE_URL` at a read replica / pooler (PgBouncer)                          | Everything             |
+| Typo tolerance, synonyms  | `OpenSearchFacilitySearch` adapter + CDC; one factory line in `facilities.module.ts` | HTTP contract, service |
 
 ## Layers and module boundaries
 
@@ -70,8 +67,8 @@ src/
     observability/           pino options, Prometheus metrics, Fastify hooks
   modules/
     auth/        domain/ (AuthenticatedUser, TokenVerifier port)
-                 infrastructure/ (Mock + Caching verifiers, vendored mock, mock IdP)
-                 http/ (AuthGuard, @Public, @CurrentUser, login)
+                 infrastructure/ (Mock + Caching verifiers, vendored mock)
+                 http/ (AuthGuard, @Public, @CurrentUser)
     facilities/  domain/ (Facility, FacilitySearch port)
                  application/ (FacilitiesService)
                  infrastructure/ (PostgresFacilitySearch, importFacilities)
@@ -94,6 +91,6 @@ logger, config, clock (injected as a function where tests need it), metrics.
 3. `RateLimitGuard`: `default` policy, key `user:<id>`.
 4. `ZodValidationPipe` validates `:id` (`^[a-z0-9][a-z0-9-]{0,63}$`) → 400 otherwise.
 5. `FacilitiesService.getById` → `FacilitySearch.findById` → one SQL query (amenities via correlated
-   `array_agg`, coordinates via `ST_Y/ST_X`) → `NotFoundError` → 404 if absent.
+   `array_agg`) → `NotFoundError` → 404 if absent.
 6. `toDetailsDto` maps explicitly; `Cache-Control: private, max-age=300`.
 7. `onResponse` hook: access log (route template, status, duration, user id) + latency histogram.

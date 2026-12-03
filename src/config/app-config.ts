@@ -24,7 +24,6 @@ export interface AppConfig {
     readonly statementTimeoutMs: number;
   };
   readonly auth: {
-    readonly mockLoginEnabled: boolean;
     readonly cacheTtlMs: number;
     readonly cacheMaxEntries: number;
   };
@@ -71,7 +70,6 @@ export function loadConfig(source: Readonly<Record<string, string | undefined>>)
       statementTimeoutMs: env.DATABASE_STATEMENT_TIMEOUT_MS,
     },
     auth: {
-      mockLoginEnabled: env.AUTH_MOCK_LOGIN_ENABLED,
       cacheTtlMs: env.AUTH_CACHE_TTL_MS,
       cacheMaxEntries: env.AUTH_CACHE_MAX_ENTRIES,
     },

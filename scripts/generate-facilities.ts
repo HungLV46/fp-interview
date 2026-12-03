@@ -88,18 +88,18 @@ const STREETS = [
 ];
 const STREET_TYPES = ['St', 'Rd', 'Ave', 'Pde', 'Ln'];
 const SUBURBS = [
-  { name: 'Sydney', state: 'NSW', postcode: '2000', lat: -33.8688, lng: 151.2093 },
-  { name: 'Parramatta', state: 'NSW', postcode: '2150', lat: -33.815, lng: 151.0011 },
-  { name: 'Bondi', state: 'NSW', postcode: '2026', lat: -33.8915, lng: 151.2767 },
-  { name: 'Newtown', state: 'NSW', postcode: '2042', lat: -33.8978, lng: 151.1795 },
-  { name: 'Chatswood', state: 'NSW', postcode: '2067', lat: -33.7969, lng: 151.1835 },
-  { name: 'Melbourne', state: 'VIC', postcode: '3000', lat: -37.8136, lng: 144.9631 },
-  { name: 'Richmond', state: 'VIC', postcode: '3121', lat: -37.8183, lng: 144.9984 },
-  { name: 'St Kilda', state: 'VIC', postcode: '3182', lat: -37.8676, lng: 144.9801 },
-  { name: 'Fitzroy', state: 'VIC', postcode: '3065', lat: -37.7986, lng: 144.9784 },
-  { name: 'Brisbane', state: 'QLD', postcode: '4000', lat: -27.4698, lng: 153.0251 },
-  { name: 'Perth', state: 'WA', postcode: '6000', lat: -31.9505, lng: 115.8605 },
-  { name: 'Adelaide', state: 'SA', postcode: '5000', lat: -34.9285, lng: 138.6007 },
+  { name: 'Sydney', state: 'NSW', postcode: '2000' },
+  { name: 'Parramatta', state: 'NSW', postcode: '2150' },
+  { name: 'Bondi', state: 'NSW', postcode: '2026' },
+  { name: 'Newtown', state: 'NSW', postcode: '2042' },
+  { name: 'Chatswood', state: 'NSW', postcode: '2067' },
+  { name: 'Melbourne', state: 'VIC', postcode: '3000' },
+  { name: 'Richmond', state: 'VIC', postcode: '3121' },
+  { name: 'St Kilda', state: 'VIC', postcode: '3182' },
+  { name: 'Fitzroy', state: 'VIC', postcode: '3065' },
+  { name: 'Brisbane', state: 'QLD', postcode: '4000' },
+  { name: 'Perth', state: 'WA', postcode: '6000' },
+  { name: 'Adelaide', state: 'SA', postcode: '5000' },
 ] as const;
 
 /** mulberry32: tiny, fast, seedable PRNG. Not for crypto; perfect for reproducible fixtures. */
@@ -145,10 +145,6 @@ async function main(): Promise<void> {
       id: `facility-${String(index + 1).padStart(7, '0')}`,
       name: parts.filter((part) => part !== '').join(' '),
       address: `${1 + Math.floor(random() * 999)} ${pick(STREETS)} ${pick(STREET_TYPES)}, ${suburb.name}, ${suburb.state} ${suburb.postcode}`,
-      location: {
-        latitude: Number((suburb.lat + (random() - 0.5) * 0.1).toFixed(6)),
-        longitude: Number((suburb.lng + (random() - 0.5) * 0.1).toFixed(6)),
-      },
       facilities: amenities.filter(() => random() < 0.15),
     };
     await write(`${JSON.stringify(facility)}${index < count - 1 ? ',' : ''}\n`);

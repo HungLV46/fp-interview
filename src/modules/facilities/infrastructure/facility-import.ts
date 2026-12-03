@@ -2,18 +2,13 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import type { Database } from '../../../infrastructure/database/database';
 
-/** Shape of `assets/facilities.json`. Strict: unexpected fields mean the upstream contract changed. */
-export const sourceFacilitySchema = z
-  .object({
-    id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
-    name: z.string().trim().min(1).max(200),
-    address: z.string().trim().min(1).max(500),
-    location: z
-      .object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) })
-      .strict(),
-    facilities: z.array(z.string().trim().min(1).max(100)),
-  })
-  .strict();
+/** The fields of `assets/facilities.json` this API stores. Other source fields are dropped on parse. */
+export const sourceFacilitySchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  name: z.string().trim().min(1).max(200),
+  address: z.string().trim().min(1).max(500),
+  facilities: z.array(z.string().trim().min(1).max(100)),
+});
 
 export type SourceFacility = z.infer<typeof sourceFacilitySchema>;
 
@@ -62,14 +57,12 @@ export async function importFacilities(
             id: record.id,
             name: record.name,
             address: record.address,
-            location: `SRID=4326;POINT(${record.location.longitude} ${record.location.latitude})`,
           })),
         )
         .onConflict((oc) =>
           oc.column('id').doUpdateSet((eb) => ({
             name: eb.ref('excluded.name'),
             address: eb.ref('excluded.address'),
-            location: eb.ref('excluded.location'),
           })),
         )
         .execute();

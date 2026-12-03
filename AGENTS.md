@@ -29,7 +29,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 
 **HTTP**
 
-- Auth is global and fails closed. Only health, docs, metrics and login are `@Public()`. Don't add `@Public()` to
+- Auth is global and fails closed. Only health, docs and metrics are `@Public()`. Don't add `@Public()` to
   anything that returns facility data.
 - Request and response schemas are zod (`http/*.schemas.ts`). They are also the source of the OpenAPI document:
   don't add `@nestjs/swagger` decorators. A new route must also be registered in `src/openapi/openapi.document.ts`.

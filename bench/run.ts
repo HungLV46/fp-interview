@@ -8,6 +8,7 @@
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import autocannon from 'autocannon';
+import { login } from '../src/modules/auth/infrastructure/vendor/mock-auth';
 
 interface Scenario {
   readonly name: string;
@@ -33,17 +34,6 @@ function percentile(sorted: readonly number[], p: number): number {
   return (
     sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)] ?? Number.NaN
   );
-}
-
-async function login(baseUrl: string): Promise<string> {
-  const response = await fetch(`${baseUrl}/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'bench@example.com', password: 'bench' }),
-  });
-  if (!response.ok)
-    throw new Error(`Login failed (${response.status}); is AUTH_MOCK_LOGIN_ENABLED=true?`);
-  return ((await response.json()) as { accessToken: string }).accessToken;
 }
 
 async function runScenario(
@@ -95,8 +85,10 @@ async function main(): Promise<void> {
   const duration = Number(values.duration);
 
   // Warm the token cache first: we measure search, not the mock's 100–500 ms verify (reported separately).
-  const token = await login(baseUrl);
-  await fetch(`${baseUrl}/v1/amenities`, { headers: { authorization: `Bearer ${token}` } });
+  const { token } = await login('bench@example.com', 'bench');
+  await fetch(`${baseUrl}/v1/facilities/facility-0000001`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
 
   const results = [];
   for (const scenario of SCENARIOS) {

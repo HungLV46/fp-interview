@@ -3,10 +3,10 @@
 A secure, low-latency REST API for searching fitness facilities by name and reading their details.
 It is my solution to Option 1 of the FP web challenge ([brief](fp-web-challenge/facility-search-api/README.md)).
 
-**Stack:** TypeScript 6 · Node 22 · NestJS 12 on Fastify 5 · PostgreSQL 18 (`pg_trgm`, `unaccent`, PostGIS) ·
+**Stack:** TypeScript 6 · Node 22 · NestJS 12 on Fastify 5 · PostgreSQL 18 (`pg_trgm`, `unaccent`) ·
 Kysely · zod 4 + OpenAPI 3.1 · Vitest + Testcontainers · Docker.
 
-> **Status: scaffold.** Auth, details, amenities, health, metrics, OpenAPI docs, rate limiting, migrations and
+> **Status: scaffold.** Auth, details, health, metrics, OpenAPI docs, rate limiting, migrations and
 > seeding work and are tested. **Search (`GET /v1/facilities`) returns `501`**: the query is the next step, designed
 > in [ADR-0003](docs/adr/0003-search-strategy.md). Progress is tracked in the
 > [acceptance checklist](docs/acceptance-checklist.md).
@@ -20,14 +20,12 @@ docker compose up --build        # db → migrate → seed (100 sample facilitie
 open http://localhost:3000/docs  # interactive API reference (Scalar)
 ```
 
-Get a token and call the API (the mock accepts any email; the password `error` simulates a failed login):
+Get a token from the challenge's mock (needs `pnpm install`; valid for 1 hour) and call the API:
 
 ```bash
-TOKEN=$(curl -s -X POST localhost:3000/v1/auth/login -H 'content-type: application/json' \
-  -d '{"email":"jane@example.com","password":"x"}' | jq -r .accessToken)
+TOKEN=$(pnpm --silent auth:token)
 
 curl -s localhost:3000/v1/facilities/facility-001 -H "authorization: Bearer $TOKEN"
-curl -s localhost:3000/v1/amenities              -H "authorization: Bearer $TOKEN"
 ```
 
 ### Local development (without the API container)
@@ -42,15 +40,13 @@ pnpm dev                          # http://localhost:3000, restarts on change
 
 ## Endpoints
 
-| Method | Path                                          | Auth   | Purpose                                             |
-| ------ | --------------------------------------------- | ------ | --------------------------------------------------- |
-| GET    | `/v1/facilities?q=&amenities=&limit=&cursor=` | Bearer | Search (typeahead) / browse: **501 for now**        |
-| GET    | `/v1/facilities/{id}`                         | Bearer | Details: name, address, amenities, coordinates      |
-| GET    | `/v1/amenities`                               | Bearer | Valid values for the amenity filter                 |
-| POST   | `/v1/auth/login`                              | —      | Mock token (only if `AUTH_MOCK_LOGIN_ENABLED=true`) |
-| GET    | `/health/live`, `/health/ready`               | —      | Liveness / readiness probes                         |
-| GET    | `/metrics`                                    | —      | Prometheus metrics                                  |
-| GET    | `/docs`, `/openapi.json`                      | —      | API reference and OpenAPI 3.1 document              |
+| Method | Path                                          | Auth   | Purpose                                      |
+| ------ | --------------------------------------------- | ------ | -------------------------------------------- |
+| GET    | `/v1/facilities?q=&amenities=&limit=&cursor=` | Bearer | Search (typeahead) / browse: **501 for now** |
+| GET    | `/v1/facilities/{id}`                         | Bearer | Details: name, address, amenities            |
+| GET    | `/health/live`, `/health/ready`               | —      | Liveness / readiness probes                  |
+| GET    | `/metrics`                                    | —      | Prometheus metrics                           |
+| GET    | `/docs`, `/openapi.json`                      | —      | API reference and OpenAPI 3.1 document       |
 
 Every error uses one shape, RFC 9457 `application/problem+json`, with a stable `code` and a `requestId`.
 Details: [docs/api.md](docs/api.md).
@@ -91,7 +87,7 @@ docs/                         design docs and ADRs
 ```
 
 Each feature module keeps HTTP, use cases and storage apart. Search and token verification sit behind ports,
-so the search backend or the identity provider can change without touching HTTP code.
+so the search backend or the token verifier can change without touching HTTP code.
 See [docs/architecture.md](docs/architecture.md).
 
 ## Design documentation
@@ -129,7 +125,6 @@ The brief asks for these in the README. Short versions here; reasoning in the li
 
 **For production** ([roadmap](docs/production-readiness.md))
 
-- Verify real JWTs against the identity provider's JWKS and turn off mock login.
 - Store rate-limit counters in Redis; move `/metrics` to an internal port.
 - Add OpenTelemetry tracing, SLOs and alerts; add read replicas and a connection pooler as traffic grows.
 

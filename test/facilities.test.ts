@@ -34,7 +34,6 @@ describe('facilities API', () => {
         name: 'City Fitness Central',
         address: '123 Market St, Sydney, NSW 2000',
         amenities: ['24/7 Access', 'Pool', 'Sauna', 'Yoga Classes'],
-        location: { latitude: -33.8703, longitude: 151.208 },
       });
       expect(response.headers['cache-control']).toBe('private, max-age=300');
     });
@@ -84,21 +83,10 @@ describe('facilities API', () => {
     });
   });
 
-  it('GET /v1/amenities lists canonical amenity names, sorted', async () => {
+  it('does not expose an amenities listing route', async () => {
     const response = await get('/v1/amenities');
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      data: [
-        '24/7 Access',
-        'Free Weights',
-        'Olympic Pool',
-        'Parking',
-        'Pool',
-        'Sauna',
-        'Yoga Classes',
-      ],
-    });
+    expect(response.statusCode).toBe(404);
   });
 
   it('answers unknown routes with a 404 problem, not the framework default', async () => {

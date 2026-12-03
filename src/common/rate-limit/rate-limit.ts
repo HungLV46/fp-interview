@@ -21,7 +21,7 @@ export function policyOf(context: ExecutionContext): RateLimitPolicy {
 
 /**
  * Runs *after* AuthGuard, so authenticated traffic is limited per user (fair across NAT/proxies),
- * anonymous traffic (login) per client IP. Pre-auth flood protection belongs at the edge (ADR-0011).
+ * anonymous traffic per client IP. Pre-auth flood protection belongs at the edge (ADR-0011).
  */
 @Injectable()
 export class RateLimitGuard extends ThrottlerGuard {
