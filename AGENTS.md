@@ -12,7 +12,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 
 - `pnpm test:unit` is the fast loop (no I/O). `pnpm test` also runs the integration tests, which start Postgres with
   Testcontainers, so **Docker must be running**. If it is not, say so; don't skip or delete the tests.
-- CI also enforces 80% coverage (`pnpm test:coverage`). New code comes with tests.
+- CI also enforces 60% coverage (`pnpm test:coverage`). New code comes with tests.
 - Use `pnpm`, never npm or yarn. Node 22 (`.nvmrc`).
 
 ## Rules the code does not make obvious

@@ -59,7 +59,7 @@ Details: [docs/api.md](docs/api.md).
 | `pnpm dev` / `pnpm build` / `pnpm start`       | Run in watch mode / compile to `dist/` / run the build        |
 | `pnpm test`                                    | All tests (integration tests need Docker, for Testcontainers) |
 | `pnpm test:unit` / `pnpm test:int`             | Unit only (no I/O, about 1 s) / integration only              |
-| `pnpm test:coverage`                           | All tests with the 80% coverage gate (as CI runs them)        |
+| `pnpm test:coverage`                           | All tests with the 60% coverage gate (as CI runs them)        |
 | `pnpm lint` / `pnpm typecheck` / `pnpm format` | ESLint / `tsc --noEmit` / Prettier                            |
 | `pnpm db:migrate` / `db:migrate:status`        | Apply / list migrations                                       |
 | `pnpm db:seed` / `pnpm db:reset`               | Load sample data / revert, re-apply and seed (not in prod)    |

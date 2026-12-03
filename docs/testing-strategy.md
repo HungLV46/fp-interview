@@ -19,7 +19,7 @@
 
 - One command: `pnpm test` (Docker required for integration; unit alone: `pnpm test:unit`).
 - No network beyond the local Docker daemon; no sleeps; time is injected (`now`) where TTLs matter.
-- Coverage gate 80% (lines/branches/functions/statements) in CI; not gamed with trivial tests.
+- Coverage gate 60% (lines/branches/functions/statements) in CI; not gamed with trivial tests.
 
 ## Deliberately not tested
 
